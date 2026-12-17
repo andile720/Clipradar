@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClipRadar</title>
+<meta name="claude:search" content="ClipRadar is a prototype clip idea board for stream clippers covering 10 big streamers. Filter by category, open hook ideas, view recent clips and save ideas.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b10;--card:#16161f;--ink:#f5f5f7;--mute:#a2a2b3;--hot:#c6ff3d;--pick:#c6ff3d;--on:#0b0b10;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 16px}
+h1{font-size:3rem;font-weight:800;letter-spacing:-.04em;margin:0;color:var(--hot);line-height:1}
+p{margin:6px 0;color:var(--mute);overflow-wrap:anywhere}
+nav{display:flex;gap:8px;overflow-x:auto;margin:20px 0}
+button{font:inherit;white-space:nowrap;border:1px solid #34344a;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--on)}
+#feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+article{background:var(--card);border:1px solid #262636;border-radius:18px;padding:18px}
+h2{font-size:1.25rem;line-height:1.25;margin:0 0 8px}
+.bar{height:4px;background:var(--hot);border-radius:4px;margin:14px 0 6px}
+summary{cursor:pointer;margin:10px 0;color:var(--ink)}
+a{color:var(--hot);margin-right:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>ClipRadar</h1>
+<p>Clip ideas for 10 big streamers, ranked by typical viewers within the Streamer Times top 100 most-followed list (December 2026). These are ideas to watch for, not confirmed moments.</p>
+<nav id="nav"></nav>
+<div id="feed" aria-live="polite"></div>
+</main>
+<script>
+const M=[["AdinRoss", "Just chatting", 152.8, "A guest or call that flips the mood", "“Nobody expected that answer”"], ["IlloJuan", "Gaming", 60.4, "A story-mode twist and his reaction", "“Su cara lo dice todo”"], ["caseoh_", "Gaming", 60, "Chat teases him mid-game and he fires back", "“Chat showed no mercy”"], ["TheBurntPeanut", "Gaming", 41.5, "A tense fight with the funniest callout", "“The peanut had a plan”"], ["auronplay", "Gaming", 34.8, "A roleplay scene that goes off script", "“Nada salió según el plan”"], ["KaiCenat", "Just chatting", 34.7, "His take on the reported Amazon deal, plus chat’s reaction", "“What this means for Kai”"], ["aminematue", "Just chatting", 33.6, "A strong opinion that splits chat", "“Le chat n’est pas d’accord”"], ["Rubius", "Gaming", 33.1, "A chaotic fail with his laugh as the payoff", "“Todo iba bien hasta que…”"], ["ohnePixel", "Gaming", 32.3, "A rare Counter-Strike skin reveal or price shock", "“Guess what this skin costs”"], ["Squeezie", "Gaming", 28.5, "A friend sabotages the group game", "“La trahison”"]];
+let cat='All';const saved=new Set();let live=null,failed=false;
+const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function top3(n){if(failed)return'<p>Live clips are unavailable right now.</p>';if(!live)return'<p>Loading clips…</p>';const l=(live[n.toLowerCase()]||{}).clips||[];return'<p><b>Top clips, last 24 hours</b></p>'+(l.map(c=>`<p><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> (${c.views} views)</p>`).join('')||'<p>None yet.</p>')}
+function load(){fetch('/api/clips').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{live=d;failed=false;draw()}).catch(()=>{failed=!live;draw()})}
+function draw(){
+nav.innerHTML=['All','Gaming','Just chatting','Saved'].map(c=>`<button data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+feed.innerHTML=M.map(([n,c,v,idea,hook],i)=>{if(!(cat==='All'||cat===c||(cat==='Saved'&&saved.has(i))))return'';const a=(live&&live[n.toLowerCase()])||{};return`<article><h2>${a.idea?esc(a.idea):idea}</h2><p>${a.idea?'AI idea from recent clip titles':'Standing idea'}</p><p>${n}, ${c}</p><div class="bar" style="width:${v/152.8*100}%"></div><p>${v}K typical viewers</p><details><summary>Hook idea</summary><p>${a.hook?esc(a.hook):hook}</p></details>${top3(n)}<a href="https://www.twitch.tv/${n.toLowerCase()}/clips?range=7d" target="_blank" rel="noopener">See clips</a><button data-s="${i}" aria-pressed="${saved.has(i)}">${saved.has(i)?'Saved':'Save'}</button></article>`}).join('')||'<p>Nothing saved yet. Tap Save on an idea to keep it here.</p>';
+}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.c)cat=d.c;else if(d.s){const i=+d.s;saved.has(i)?saved.delete(i):saved.add(i)}else return;draw()});
+draw();load();setInterval(load,3600000);
+</script>
+</body>
+</html>
